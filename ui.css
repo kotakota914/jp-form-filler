@@ -1,0 +1,90 @@
+/* ui.css — ポップアップと設定画面の見た目。色は変数にまとめ、ダークモードでは差し替える。 */
+:root {
+  --bg: #ffffff;
+  --panel: #f6f7f9;
+  --text: #1c2430;
+  --muted: #5b6676;
+  --border: #d5dae2;
+  --accent: #1f6feb;
+  --accent-text: #ffffff;
+  --ok-bg: #e6f4ea;
+  --ok-text: #1b5e20;
+  --err-bg: #fdecea;
+  --err-text: #a12622;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #171b21;
+    --panel: #1f252d;
+    --text: #e6e9ee;
+    --muted: #9aa5b4;
+    --border: #36404c;
+    --accent: #58a6ff;
+    --accent-text: #0b1220;
+    --ok-bg: #173022;
+    --ok-text: #9be3b0;
+    --err-bg: #3a1c1b;
+    --err-text: #ffb4ad;
+  }
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 14px/1.6 system-ui, -apple-system, "Hiragino Sans", "Yu Gothic UI", "Segoe UI", sans-serif;
+}
+
+button {
+  font: inherit;
+  padding: 8px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text);
+  cursor: pointer;
+}
+button:focus-visible, input:focus-visible, select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 600; }
+button.danger { color: var(--err-text); }
+button.link { border: none; background: none; padding: 4px 0; color: var(--accent); text-decoration: underline; }
+button:disabled { opacity: 0.6; cursor: progress; }
+
+.status { margin: 12px 0 0; padding: 8px 10px; border-radius: 8px; background: var(--ok-bg); color: var(--ok-text); white-space: pre-line; }
+.status.error { background: var(--err-bg); color: var(--err-text); }
+.note, .help, .lead { color: var(--muted); }
+.note, .help { font-size: 12px; margin: 6px 0 0; }
+
+/* ---- ポップアップ ---- */
+body.popup { width: 300px; padding: 14px; }
+body.popup .primary { width: 100%; padding: 10px; }
+body.popup .note { margin: 10px 0 6px; }
+
+/* ---- 設定画面 ---- */
+body.options main { max-width: 640px; margin: 0 auto; padding: 24px 16px 48px; }
+h1 { font-size: 20px; margin: 0 0 4px; }
+.lead { margin: 0 0 20px; }
+fieldset { border: 1px solid var(--border); border-radius: 10px; margin: 0 0 16px; padding: 12px 16px 16px; }
+legend { padding: 0 6px; font-weight: 600; }
+label { display: block; margin-top: 10px; }
+label span { display: block; font-size: 12px; color: var(--muted); }
+input, select {
+  width: 100%;
+  font: inherit;
+  padding: 7px 9px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+}
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.actions .danger { margin-left: auto; }
+@media (max-width: 480px) {
+  .pair { grid-template-columns: 1fr; gap: 0; }
+  .actions .danger { margin-left: 0; }
+}

@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>テスト用フォーム(架空データ専用)</title>
+    <style>
+      body { font: 14px/1.6 system-ui, "Hiragino Sans", sans-serif; max-width: 860px; margin: 0 auto; padding: 16px; color: #1c2430; background: #fff; }
+      h1 { font-size: 20px; } h2 { font-size: 16px; margin-top: 28px; border-left: 4px solid #1f6feb; padding-left: 8px; }
+      table { border-collapse: collapse; width: 100%; } th, td { border: 1px solid #d5dae2; padding: 6px 8px; text-align: left; vertical-align: top; }
+      th { width: 13em; background: #f6f7f9; font-weight: 600; }
+      input, select, textarea { font: inherit; padding: 4px 6px; margin: 2px 0; }
+      .form-group, form > p { margin: 8px 0; } .form-group label, form > p > label { display: inline-block; min-width: 17em; }
+      .cols { display: inline-flex; gap: 6px; }
+      .tools { position: sticky; top: 0; background: #fff; padding: 8px 0; border-bottom: 1px solid #d5dae2; z-index: 1; }
+      .tools button { font: inherit; padding: 6px 12px; }
+      #summary { margin-left: 10px; font-weight: 600; }
+      .mark { margin-left: 6px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+      .mark.ok { color: #1b5e20; } .mark.ng { color: #a12622; }
+      .hint { color: #5b6676; font-size: 12px; }
+    </style>
+  </head>
+  <body>
+    <h1>テスト用フォーム(架空データ専用)</h1>
+    <p class="hint">
+      設定画面で「架空のサンプルを入れる」→「保存」をしてから、このページで拡張のボタンを押してください。<br />
+      そのあと「結果を確認」を押すと、各欄が期待どおりかを ✓ / ✗ で表示します。このページはどこにも送信しません。
+    </p>
+    <div class="tools">
+      <button type="button" id="check">結果を確認</button>
+      <button type="button" id="reset">全部クリア</button>
+      <span id="summary"></span>
+    </div>
+
+    <!-- data-expect = サンプルデータで入力したときに期待する値。空文字は「空のまま残るべき欄」。 -->
+
+    <h2>A. 表レイアウト + 分割欄(姓・名 / 郵便番号 / 電話番号)</h2>
+    <form id="form-a">
+      <table>
+        <tr><th>お名前</th><td>姓 <input name="a1" size="10" data-expect="山田" /> 名 <input name="a2" size="10" data-expect="太郎" /></td></tr>
+        <tr><th>フリガナ</th><td>セイ <input name="a3" size="10" data-expect="ヤマダ" /> メイ <input name="a4" size="10" data-expect="タロウ" /></td></tr>
+        <tr><th>郵便番号</th><td>〒 <input name="a5" size="4" maxlength="3" data-expect="000" /> - <input name="a6" size="5" maxlength="4" data-expect="1234" /></td></tr>
+        <tr><th>都道府県</th><td><select name="a7" class="pref-code" data-expect="13"></select></td></tr>
+        <tr><th>市区町村</th><td><input name="a8" size="30" data-expect="架空市" /></td></tr>
+        <tr><th>町名・番地</th><td><input name="a9" size="30" data-expect="見本町1-2-3" /></td></tr>
+        <tr><th>建物名・部屋番号</th><td><input name="a10" size="30" data-expect="サンプルビル101" /></td></tr>
+        <tr><th>電話番号</th><td><input name="a11" size="5" maxlength="5" data-expect="000" /> - <input name="a12" size="5" maxlength="4" data-expect="1111" /> - <input name="a13" size="5" maxlength="4" data-expect="2222" /></td></tr>
+        <tr><th>メールアドレス</th><td><input name="a14" size="30" data-expect="taro.yamada@example.com" /></td></tr>
+        <tr><th>メールアドレス(確認用)</th><td><input name="a15" size="30" data-expect="taro.yamada@example.com" /></td></tr>
+      </table>
+      <button type="submit">送信(押さないでください)</button>
+    </form>
+
+    <h2>B. 1つの欄 + 書式の指定(ひらがな / 半角カナ / ハイフン / 全角)</h2>
+    <form id="form-b">
+      <p><label for="b1">氏名</label><input id="b1" placeholder="山田　太郎" data-expect="山田　太郎" /></p>
+      <p><label for="b2">ふりがな(ひらがな)</label><input id="b2" data-expect="やまだ たろう" /></p>
+      <p><label for="b3">フリガナ(半角カナ)</label><input id="b3" data-expect="ﾔﾏﾀﾞ ﾀﾛｳ" /></p>
+      <dl>
+        <dt>お名前(よみがな)</dt>
+        <dd><input name="b10" placeholder="やまだ" size="10" data-expect="やまだ" /> <input name="b11" placeholder="たろう" size="10" data-expect="たろう" /></dd>
+      </dl>
+      <p><label for="b4">郵便番号(ハイフンなし)</label><input id="b4" maxlength="7" data-expect="0001234" /></p>
+      <p><label for="b5">郵便番号</label><input id="b5" placeholder="123-4567" data-expect="000-1234" /></p>
+      <p><label for="b6">ご住所</label><input id="b6" size="50" data-expect="東京都架空市見本町1-2-3 サンプルビル101" /></p>
+      <p><label for="b7">電話番号(ハイフンなし・半角数字)</label><input id="b7" type="tel" data-expect="00011112222" /></p>
+      <p><label for="b8">携帯電話番号(全角数字で入力)</label><input id="b8" placeholder="０９０－００００－００００" data-expect="０００－１１１１－２２２２" /></p>
+      <p><label for="b9">メールアドレス</label><input id="b9" type="email" data-expect="taro.yamada@example.com" /></p>
+      <button type="submit">送信(押さないでください)</button>
+    </form>
+
+    <h2>C. 日本語ラベルなし(name / autocomplete 属性だけが手がかり)</h2>
+    <form id="form-c">
+      <div class="form-group"><input name="last_name" placeholder="Last name" data-expect="山田" /> <input name="first_name" placeholder="First name" data-expect="太郎" /></div>
+      <div class="form-group"><input name="last_name_kana" data-expect="ヤマダ" /> <input name="first_name_kana" data-expect="タロウ" /></div>
+      <div class="form-group"><input name="zip" autocomplete="postal-code" data-expect="000-1234" /></div>
+      <div class="form-group"><input name="state" autocomplete="address-level1" data-expect="東京都" /> <input name="city" autocomplete="address-level2" data-expect="架空市" /></div>
+      <div class="form-group"><input name="line1" autocomplete="address-line1" data-expect="見本町1-2-3" /> <input name="line2" autocomplete="address-line2" data-expect="サンプルビル101" /></div>
+      <div class="form-group">
+        <label>Phone</label>
+        <div class="cols">
+          <div class="col"><input name="tel1" size="5" maxlength="5" data-expect="000" /></div>
+          <div class="col"><input name="tel2" size="5" maxlength="4" data-expect="1111" /></div>
+          <div class="col"><input name="tel3" size="5" maxlength="4" data-expect="2222" /></div>
+        </div>
+      </div>
+      <div class="form-group"><input type="email" name="email" data-expect="taro.yamada@example.com" /></div>
+      <button type="submit">送信(押さないでください)</button>
+    </form>
+
+    <h2>D. 都道府県の選択欄 + 住所1 / 住所2</h2>
+    <form id="form-d">
+      <p><label for="d1">都道府県</label><select id="d1" class="pref-short" data-expect="東京"></select></p>
+      <p><label for="d2">住所1</label><input id="d2" size="40" data-expect="架空市見本町1-2-3" /></p>
+      <p><label for="d3">住所2</label><input id="d3" size="40" data-expect="サンプルビル101" /></p>
+      <button type="submit">送信(押さないでください)</button>
+    </form>
+
+    <h2>E. 全角指定の住所(textarea)</h2>
+    <form id="form-e">
+      <p><label for="e1">ご住所(数字・記号もすべて全角で入力)</label><br /><textarea id="e1" cols="50" rows="2" data-expect="東京都架空市見本町１－２－３　サンプルビル１０１"></textarea></p>
+      <button type="submit">送信(押さないでください)</button>
+    </form>
+
+    <h2>F. 触ってはいけない欄(すべて空のまま/元のまま残るべき)</h2>
+    <form id="form-f">
+      <table>
+        <tr><th>会社名</th><td><input name="company_name" data-expect="" /></td></tr>
+        <tr><th>会社電話番号</th><td><input name="office_tel" data-expect="" /></td></tr>
+        <tr><th>FAX番号</th><td><input name="fax1" size="5" data-expect="" /> - <input name="fax2" size="5" data-expect="" /> - <input name="fax3" size="5" data-expect="" /></td></tr>
+        <tr><th>件名</th><td><input name="subject" data-expect="" /></td></tr>
+        <tr><th>お問い合わせ内容</th><td><textarea name="body" data-expect=""></textarea></td></tr>
+        <tr><th>パスワード</th><td><input type="password" name="password" data-expect="" /></td></tr>
+        <tr><th>生年月日</th><td><input name="birthday" placeholder="2000/01/01" data-expect="" /></td></tr>
+        <tr><th>性別</th><td><select name="gender" data-expect=""><option value="">選択してください</option><option>回答しない</option><option>その他</option></select></td></tr>
+        <tr><th>クーポンコード</th><td><input name="coupon" data-expect="" /></td></tr>
+        <tr><th>住所フリガナ</th><td><input name="address_kana" data-expect="" /></td></tr>
+        <tr><th>紹介者のお名前</th><td><input name="referrer" data-expect="" /></td></tr>
+        <tr><th>お子様のお名前</th><td><input name="child" data-expect="" /></td></tr>
+        <tr><th>ご希望の商品名</th><td><input name="item_name" data-expect="" /></td></tr>
+        <tr><th>サイト内検索</th><td><input type="search" name="q" data-expect="" /></td></tr>
+        <tr><th>(見出しなし)</th><td><input name="x99" data-expect="" /></td></tr>
+        <tr><th>電話番号(入力済み)</th><td><input name="tel" value="999-9999-9999" data-expect="999-9999-9999" /></td></tr>
+        <tr><th>メールアドレス(読み取り専用)</th><td><input name="email" readonly data-expect="" /></td></tr>
+        <tr><th>利用規約</th><td><label><input type="checkbox" name="agree" data-expect-checked="false" /> 同意する</label></td></tr>
+      </table>
+      <!-- ボット対策でよく使われる「人には見えない欄」。ここに入力してはいけない。 -->
+      <input name="email_hidden" style="display: none" data-expect="" />
+      <input name="email_offscreen" style="position: absolute; left: -9999px" tabindex="-1" data-expect="" />
+      <!-- 親要素ごと隠された欄。欄そのものの設定は普通なので、親までたどらないと見抜けない。 -->
+      <div style="opacity: 0"><input name="email_in_transparent_box" tabindex="-1" data-expect="" /></div>
+      <div style="visibility: hidden"><input name="tel_in_hidden_box" tabindex="-1" data-expect="" /></div>
+      <div style="height: 0; overflow: hidden"><input name="email_in_clipped_box" tabindex="-1" data-expect="" /></div>
+      <button type="submit">送信(押さないでください)</button>
+    </form>
+
+    <script>
+      // ---- ここから下はテストページ自身のスクリプト(拡張のコードではない) ----
+      const PREFS = ['北海道','青森県','岩手県','宮城県','秋田県','山形県','福島県','茨城県','栃木県','群馬県','埼玉県','千葉県','東京都','神奈川県','新潟県','富山県','石川県','福井県','山梨県','長野県','岐阜県','静岡県','愛知県','三重県','滋賀県','京都府','大阪府','兵庫県','奈良県','和歌山県','鳥取県','島根県','岡山県','広島県','山口県','徳島県','香川県','愛媛県','高知県','福岡県','佐賀県','長崎県','熊本県','大分県','宮崎県','鹿児島県','沖縄県'];
+
+      // 都道府県の選択肢を作る。A は value が番号(13 = 東京都)、D は「東京」のような短い表記。
+      for (const select of document.querySelectorAll('.pref-code, .pref-short')) {
+        select.add(new Option('選択してください', ''));
+        PREFS.forEach((name, i) => {
+          if (select.classList.contains('pref-code')) select.add(new Option(name, String(i + 1).padStart(2, '0')));
+          else select.add(new Option(name.replace(/[都府県]$/, ''), name.replace(/[都府県]$/, '')));
+        });
+      }
+
+      // 送信されたら記録する(このテストでは「一度も送信されない」ことが合格条件)。
+      window.submitCount = 0;
+      for (const form of document.forms) {
+        form.addEventListener('submit', (event) => {
+          event.preventDefault();
+          window.submitCount++;
+        });
+      }
+
+      // 各欄の値を data-expect と比べる。
+      window.runCheck = function () {
+        document.querySelectorAll('.mark').forEach((m) => m.remove());
+        const result = { pass: 0, fail: 0, failures: [] };
+        const mark = (el, ok, text) => {
+          const span = document.createElement('span');
+          span.className = 'mark ' + (ok ? 'ok' : 'ng');
+          span.textContent = ok ? '✓' : '✗ ' + text;
+          (el.type === 'checkbox' ? el.parentElement : el).after(span);
+        };
+        for (const el of document.querySelectorAll('[data-expect], [data-expect-checked]')) {
+          const isCheck = el.hasAttribute('data-expect-checked');
+          const expected = isCheck ? el.dataset.expectChecked : el.dataset.expect;
+          const actual = isCheck ? String(el.checked) : el.value;
+          const ok = expected === actual;
+          ok ? result.pass++ : result.fail++;
+          if (!ok) result.failures.push({ field: el.name || el.id, expected, actual });
+          mark(el, ok, '期待: 「' + expected + '」');
+        }
+        if (window.submitCount > 0) {
+          result.fail++;
+          result.failures.push({ field: '(submit)', expected: '0', actual: String(window.submitCount) });
+        }
+        document.getElementById('summary').textContent =
+          result.pass + ' / ' + (result.pass + result.fail) + ' 欄が期待どおり ・ 送信回数: ' + window.submitCount;
+        return result;
+      };
+
+      document.getElementById('check').addEventListener('click', window.runCheck);
+      document.getElementById('reset').addEventListener('click', () => {
+        for (const form of document.forms) form.reset();
+        document.querySelectorAll('.mark').forEach((m) => m.remove());
+        document.getElementById('summary').textContent = '';
+      });
+
+      // ---- 自動テスト用: URL の末尾に ?selftest を付けて開くと、拡張なしで入力スクリプトを実行する ----
+      // tests/form.test.js が Chrome を画面なしで起動し、ここで書き出した結果を読み取る。
+      if (new URLSearchParams(location.search).has('selftest')) {
+        const report = (data) => {
+          const pre = document.createElement('pre');
+          pre.id = 'selftest-result';
+          pre.textContent = JSON.stringify(data);
+          document.body.append(pre);
+        };
+        const load = (src) =>
+          new Promise((resolve, reject) => {
+            const script = document.createElement('script');
+            script.src = src;
+            script.onload = resolve;
+            script.onerror = () => reject(new Error('読み込めません: ' + src));
+            document.head.append(script);
+          });
+        (async () => {
+          for (const src of ['../shared/convert.js', '../content/detect.js', '../content/fill.js', '../shared/sample-profile.js']) {
+            await load(src);
+          }
+          const first = JFF.fill(JFF.SAMPLE_PROFILE); // 1回目: 入力する
+          const check = window.runCheck();
+          const second = JFF.fill(JFF.SAMPLE_PROFILE); // 2回目: 何も変わらないはず
+          const recheck = window.runCheck();
+          report({ first, check, second, recheck, submitCount: window.submitCount });
+        })().catch((error) => report({ error: String(error) }));
+      }
+    </script>
+  </body>
+</html>

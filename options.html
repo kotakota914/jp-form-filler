@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>JP Form Filler</title>
+    <link rel="stylesheet" href="ui.css" />
+  </head>
+  <body class="options">
+    <main>
+      <h1 data-i18n="optTitle"></h1>
+      <p class="lead" data-i18n="optLead"></p>
+
+      <!-- novalidate: ブラウザ標準のチェックは使わず、options.js で自前のメッセージを出す -->
+      <form id="profile" novalidate autocomplete="off">
+        <fieldset>
+          <legend data-i18n="optSectionName"></legend>
+          <div class="pair">
+            <label><span data-i18n="optLastName"></span><input id="lastName" /></label>
+            <label><span data-i18n="optFirstName"></span><input id="firstName" /></label>
+          </div>
+          <div class="pair">
+            <label><span data-i18n="optLastKana"></span><input id="lastKana" /></label>
+            <label><span data-i18n="optFirstKana"></span><input id="firstKana" /></label>
+          </div>
+          <p class="help" data-i18n="optKanaHelp"></p>
+        </fieldset>
+
+        <fieldset>
+          <legend data-i18n="optSectionAddress"></legend>
+          <div class="pair">
+            <label><span data-i18n="optPostal"></span><input id="postal" inputmode="numeric" /></label>
+            <label>
+              <span data-i18n="optPrefecture"></span>
+              <select id="prefecture"></select>
+            </label>
+          </div>
+          <p class="help" data-i18n="optPostalHelp"></p>
+          <label><span data-i18n="optCity"></span><input id="city" /></label>
+          <label><span data-i18n="optStreet"></span><input id="street" /></label>
+          <label><span data-i18n="optBuilding"></span><input id="building" /></label>
+        </fieldset>
+
+        <fieldset>
+          <legend data-i18n="optSectionContact"></legend>
+          <label><span data-i18n="optPhone"></span><input id="phone" inputmode="tel" /></label>
+          <p class="help" data-i18n="optPhoneHelp"></p>
+          <label><span data-i18n="optEmail"></span><input id="email" inputmode="email" /></label>
+        </fieldset>
+
+        <p id="status" class="status" role="status" hidden></p>
+
+        <div class="actions">
+          <button type="submit" class="primary" data-i18n="optSave"></button>
+          <button type="button" id="sample" data-i18n="optSample"></button>
+          <button type="button" id="clear" class="danger" data-i18n="optClear"></button>
+        </div>
+      </form>
+    </main>
+
+    <script src="shared/convert.js"></script>
+    <script src="shared/i18n.js"></script>
+    <script src="shared/sample-profile.js"></script>
+    <script src="options.js"></script>
+  </body>
+</html>
