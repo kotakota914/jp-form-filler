@@ -168,6 +168,7 @@ node --test
 
 - `tests/convert.test.js` covers the text conversion, the sample data, the two locale files, and the manifest (including that no broad permission was added).
 - `tests/form.test.js` starts Chrome in headless mode, opens the test form, runs the fill scripts, and reads back the result. It needs a real browser because visibility depends on layout. If Chrome is not found, these tests are skipped. Set `CHROME_PATH` to point to a Chromium-based browser.
+- `tests/extension.test.js` loads the extension itself into a real Chrome with a throwaway profile and drives it the way a person would: save the sample in the settings page, open the test form, click the toolbar button, and press **Fill this page** once. This also exercises the manifest permissions, `popup.js`, and `options.js`. It needs a Chrome version that supports loading extensions through the DevTools protocol, and is skipped otherwise.
 
 What has been checked so far:
 
@@ -175,10 +176,11 @@ What has been checked so far:
 |---|---|
 | Text conversion and configuration | 10 automated tests |
 | Field detection and filling | 4 automated tests in headless Chrome against the test form: 68 of 68 checks pass, 0 submissions, a second run changes nothing |
+| The extension end to end | 3 automated tests that load it into a real Chrome (Chrome 158, macOS): the settings page saves the sample, no field changes before the click, and one click fills the test form with 68 of 68 checks passing and 0 submissions |
 | Hidden-field protection | Removing the check makes the test form fail (two hidden fields get filled) |
 | Popup and settings page | Rendered with a mocked `chrome` API in both languages |
 | Manifest | Accepted by Chrome 158 when packing the extension |
-| Real extension | Loaded as an unpacked extension in Chrome and run by hand on the test form: 68 of 68 checks pass, 0 submissions |
+| By hand | Loaded as an unpacked extension in Chrome and run on the test form: 68 of 68 checks pass, 0 submissions |
 
 Not checked yet:
 
