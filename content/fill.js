@@ -9,6 +9,27 @@
   // 同じ種類の欄が連続していたら「分割入力欄」とみなす(姓・名 / 郵便番号 3桁・4桁 / 電話 3分割)。
   const RUN_LIMIT = { name: 2, kana: 2, postal: 2, phone: 3 };
 
+  // 2つの欄の間に書かれている文字(空白は除く)。「[  ] - [  ]」なら "-" が返る。
+  function gapText(a, b) {
+    const range = document.createRange();
+    range.setStartAfter(a);
+    range.setEndBefore(b);
+    return range.toString().replace(/[\s\u00a0\u3000]/g, '');
+  }
+
+  // maxlength が無い(または大きい)欄でも、分割欄だと分かる手がかりを探す。
+  function looksSplit(run) {
+    // 1) 入力例が「090」「0000」のような短い数字だけ
+    const examples = run.map((f) => JFF.toHalfWidth(f.placeholder || '').replace(/^\s*例\s*[)）:：.]?\s*/, '').trim());
+    if (examples.every((e) => /^\d{1,5}$/.test(e))) return true;
+    // 2) 欄と欄の間にハイフン(や電話番号のかっこ)だけが書かれている
+    const gaps = run.slice(1).map((f, i) => gapText(run[i].el, f.el));
+    if (gaps.every((g) => /^[-‐‑‒–—―ー−ｰ－()（）]{1,2}$/.test(g))) return true;
+    // 3) 間に何も書かれておらず、name が tel1 / tel2 / tel3 のような連番
+    const numbers = run.map((f) => (/(\d)$/.exec(f.el.getAttribute('name') || f.el.id || '') || [])[1]);
+    return gaps.every((g) => g === '') && numbers.join('') === run.map((f, i) => i + 1).join('');
+  }
+
   function assignRunParts(run) {
     if (run.length === 0) return;
     const kind = run[0].cls.kind;
@@ -17,11 +38,11 @@
     if (kind === 'name' || kind === 'kana') {
       parts = run.length === 2 ? ['last', 'first'] : ['full'];
     } else if (kind === 'postal') {
-      // 1つ目に7文字以上入るなら、分割ではなく「郵便番号欄が2つある」と考える。
-      parts = run.length === 2 && firstMax < 7 ? [0, 1] : run.map(() => 'full');
+      // 1つ目に7文字以上入り、分割の手がかりも無ければ「郵便番号欄が2つある」と考える。
+      parts = run.length === 2 && (firstMax < 7 || looksSplit(run)) ? [0, 1] : run.map(() => 'full');
     } else {
       // 電話: 3連続なら分割。2連続は「自宅と携帯」のような別々の欄であることが多い。
-      parts = run.length === 3 && firstMax < 10 ? [0, 1, 2] : run.map(() => 'full');
+      parts = run.length === 3 && (firstMax < 10 || looksSplit(run)) ? [0, 1, 2] : run.map(() => 'full');
     }
     run.forEach((f, i) => (f.cls.part = parts[i]));
   }
@@ -65,10 +86,38 @@
       if (!byForm.has(key)) byForm.set(key, []);
       byForm.get(key).push(f);
     }
-    for (const list of byForm.values()) {
+    for (const all of byForm.values()) {
+      // 都道府県の欄が2つ以上あるとき、市区町村や番地の欄を伴わない「単独の都道府県欄」は
+      // 住所ではない(出身校の所在地、希望エリアなど)とみなして触らない。
+      const blocks = [];
+      for (const f of all) {
+        const isPref = !!f.cls.comps && f.cls.comps.includes('pref');
+        const current = blocks[blocks.length - 1];
+        if (!current || (isPref && current.hasPref)) blocks.push({ fields: [f], hasPref: isPref });
+        else {
+          current.fields.push(f);
+          current.hasPref = current.hasPref || isPref;
+        }
+      }
+      if (blocks.length > 1) {
+        const lone = blocks.filter((b) => b.fields.length === 1 && b.hasPref);
+        const keep = lone.length === blocks.length ? blocks[0] : null; // 全部が単独なら最初の1つだけ残す
+        for (const b of lone) if (b !== keep) b.fields[0].cls = null;
+      }
+      const list = all.filter((f) => f.cls);
+
       const covered = new Set(list.flatMap((f) => f.cls.comps || []));
       const generic = list.filter((f) => !f.cls.comps);
-      if (generic.length === 0) continue;
+      if (generic.length === 0) {
+        // 建物名の欄が無いフォームでは、番地で終わる最後の欄に建物名を続けて書く(人が書くときと同じ)。
+        // 欄に収まらないときは建物名を外せるよう、印(optional)を付けておく。
+        const last = [...list].reverse().find((f) => f.el.tagName !== 'SELECT' && f.cls.comps[f.cls.comps.length - 1] === 'street');
+        if (last && !covered.has('building')) {
+          last.cls.comps = [...last.cls.comps, 'building'];
+          last.cls.optional = 'building';
+        }
+        continue;
+      }
       let rest = ADDRESS_ORDER.filter((c) => !covered.has(c));
       const slots = generic.map(() => []);
       let n = slots.length;
@@ -89,7 +138,9 @@
 
   // ラベルや placeholder から「全角で」「半角で」の指定を読む。
   function widthHint(f) {
-    for (const raw of [f.ownRaw, f.groupRaw]) {
+    for (const source of [f.ownRaw, f.groupRaw]) {
+      // 「全角200文字以内」は文字数の上限の説明で、全角で書けという指定ではないので除く。
+      const raw = source.replace(/(全角|半角)\s*[0-9０-９]+\s*(文字|字)/g, '');
       const full = /全角/.test(raw);
       const half = /半角/.test(raw);
       if (full !== half) return full ? 'full' : 'half';
@@ -122,6 +173,17 @@
     if (/スペース(なし|無し|不要|を入れず|は入れない|を空けず)|詰めて|続けて/.test(raw)) return '';
     if (/\S\u3000\S/.test(f.placeholder) || /全角スペース/.test(raw)) return '\u3000';
     if (/\S \S/.test(f.placeholder) || /半角スペース/.test(raw)) return ' ';
+    // ラベルに書かれた入力例「(例:ヤマダタロウ)」「例)山田 太郎」に合わせる。
+    const NOT_EXAMPLE = '\\s|()（）【】「」、。';
+    const labelExample = new RegExp(`例\\s*[)）:：.]?\\s*([^${NOT_EXAMPLE}]+)(?:([ \\u3000])([^${NOT_EXAMPLE}]+))?`).exec(raw);
+    // 「山田 太郎」のように、空白の前後がどちらも名前らしい文字のときだけ、その空白をまねる。
+    const nameLike = (s) => /^[ァ-ヶーぁ-ゖ一-鿿々]+$/.test(s || '');
+    if (labelExample && labelExample[2] && nameLike(labelExample[1]) && nameLike(labelExample[3])) return labelExample[2];
+    const isFullName = (s) => /^[ァ-ヶー]{5,}$|^[ぁ-ゖー]{5,}$|^[一-鿿々]{3,6}$/.test(s);
+    if (labelExample && isFullName(labelExample[1])) return '';
+    // placeholder が「ヤマダタロウ」のように空白なしのかなだけなら、空白を入れない。
+    const example = f.placeholder.replace(/^\s*例\s*[)）:：.]?\s*/, '').trim();
+    if (/^[ァ-ヶー]{5,}$|^[ぁ-ゖー]{5,}$/.test(example) && !/フリガナ|カタカナ|ヨミガナ|ゼンカク|ふりがな|ひらがな|よみがな|ぜんかく/.test(example)) return '';
     return widthHint(f) === 'full' ? '\u3000' : ' ';
   }
 
@@ -245,6 +307,11 @@
     for (const f of fields) {
       const el = f.el;
       let value = f.cls ? valueFor(f, profile || {}) : '';
+      // 建物名を足したせいで欄に収まらないときは、建物名を外して入れ直す。
+      if (value && f.cls.optional && el.maxLength > 0 && value.length > el.maxLength) {
+        f.cls.comps = f.cls.comps.filter((c) => c !== f.cls.optional);
+        value = valueFor(f, profile || {});
+      }
       if (value && el.tagName === 'SELECT') value = findOptionValue(el, value);
       // 推測できない / 登録が無い / 欄に収まらない → 何もしない
       if (!value || (el.maxLength > 0 && value.length > el.maxLength)) {

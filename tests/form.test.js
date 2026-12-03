@@ -54,7 +54,7 @@ test('テスト用フォーム: すべての欄が期待どおりで、送信は
   assert.equal(r.error, undefined, r.error);
   assert.deepEqual(r.check.failures, []);
   assert.equal(r.check.fail, 0);
-  assert.ok(r.check.pass >= 65, `確認した欄が少なすぎます: ${r.check.pass}`);
+  assert.ok(r.check.pass >= 100, `確認した欄が少なすぎます: ${r.check.pass}`);
   assert.equal(r.submitCount, 0);
 });
 

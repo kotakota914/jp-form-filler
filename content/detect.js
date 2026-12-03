@@ -32,19 +32,41 @@
     return out.replace(/\s+/g, ' ').trim().slice(0, 80);
   }
 
+  // 画面に出ない hidden の欄は「入力欄」に数えない(〒 と郵便番号欄の間に挟まっていることがある)。
+  const SHOWN_CONTROLS = 'input:not([type="hidden" i]), select, textarea';
+
   function hasControl(node) {
-    return node.nodeType === Node.ELEMENT_NODE && (node.matches(CONTROLS) || !!node.querySelector(CONTROLS));
+    return node.nodeType === Node.ELEMENT_NODE && (node.matches(SHOWN_CONTROLS) || !!node.querySelector(SHOWN_CONTROLS));
   }
+
+  // 段落や見出しのように、それだけで1行を作る要素。欄の説明の「区切り」として扱う。
+  const BLOCKS = 'p, div, ul, ol, dl, table, section, h1, h2, h3, h4, h5, h6';
 
   // 「姓 [    ] 名 [    ]」のように、入力欄のすぐ前に書かれた短い文字を拾う。
   function precedingText(el) {
     let node = el;
     for (let level = 0; level < 2; level++) {
       let text = '';
+      let skippedBreak = false;
       for (let prev = node.previousSibling; prev; prev = prev.previousSibling) {
         if (hasControl(prev)) break; // 手前の別の入力欄より前は、その欄の説明なので見ない
-        if (prev.nodeType === Node.ELEMENT_NODE && prev.matches('br, hr')) break;
-        text = textOf(prev) + ' ' + text;
+        const isElement = prev.nodeType === Node.ELEMENT_NODE;
+        if (isElement && prev.matches('br, hr')) {
+          // 「市区町村<br>[   ]」のように、ラベルが1行上にある形だけは改行を1つまたいで探す。
+          if (text.trim() || skippedBreak || prev.matches('hr')) break;
+          skippedBreak = true;
+          continue;
+        }
+        const piece = textOf(prev);
+        if (isElement && prev.matches(BLOCKS)) {
+          // すでに欄のすぐ前の文字を拾っていれば、その先の段落は前の欄の注意書きなので見ない。
+          if (text.trim()) break;
+          if (!piece) continue; // 空の箱(エラー表示用の <div> など)は読み飛ばす
+          // 長い文章の箱はラベルではなく本文なので使わない。
+          if ((prev.textContent || '').trim().length <= 60) text = piece;
+          break;
+        }
+        text = piece + ' ' + text;
       }
       text = text.trim();
       if (text) return text.slice(-30);
@@ -95,7 +117,7 @@
     // 「見出しが1つだけ・入力欄が4つ以下」の小さなまとまりに限って、その見出しを使う。
     let anc = el.parentElement;
     for (let level = 0; level < 3 && anc && !anc.matches('form, body'); level++, anc = anc.parentElement) {
-      const heads = [...anc.querySelectorAll('label, legend, dt, th, [class*="label" i], [class*="title" i]')].filter(
+      const heads = [...anc.querySelectorAll('label, legend, dt, th, h2, h3, h4, h5, h6, [class*="label" i], [class*="title" i]')].filter(
         (h) => !hasControl(h) && !h.contains(el) && textOf(h)
       );
       if (heads.length === 0) continue;
@@ -119,7 +141,9 @@
       .split(/[^a-z0-9]+/)
       .map((t) => t.replace(/\d+$/, '')) // tel1, zip2 の数字は外す
       .filter(Boolean);
-    return { tokens: new Set(tokens), attr: raw.toLowerCase() };
+    // name="郵便番号" のように日本語で書かれた属性は、ラベルと同じように読める手がかりになる。
+    const jp = /[\u3040-\u30ff\u4e00-\u9fff]/.test(raw) ? raw : '';
+    return { tokens: new Set(tokens), attr: raw.toLowerCase(), jp };
   }
 
   // 画面に見えていて、編集できる欄だけを対象にする(隠し欄・読み取り専用は触らない)。
@@ -155,7 +179,7 @@
 
   // 個人のプロフィールでは埋められない欄。1つでも当てはまれば触らない。
   const EXCLUDE =
-    /会社|法人|団体|組織|勤務先|所属|部署|役職|学校|学部|店舗|屋号|fax|ファックス|ファクス|カード|card|パスワード|password|passwd|暗証|生年月日|誕生|年齢|性別|クーポン|coupon|キャンペーン|紹介|検索|search|captcha|認証|確認コード|ログイン|login|ユーザー?id|ユーザー?名|アカウント|ニックネーム|nickname|ハンドル|company|corp|organi[sz]ation|office|school|birth|gender|ペット|お子様|子供|子ども|保護者|配偶者|家族|緊急|代理|件名|subject|題名|タイトル|内容|message|comment|備考|要望|質問|url|ホームページ|website|銀行|口座|支店|bank/;
+    /会社|御社|貴社|社名|企業名|事業者|事業所|法人|団体|組織|勤務先|所属|部署|役職|学校|高校|中学|大学|在籍|在学|出身|卒業|学部|店舗|屋号|fax|ファックス|ファクス|カード|card|パスワード|password|passwd|暗証|生年月日|誕生|年齢|性別|クーポン|coupon|キャンペーン|紹介|検索|search|captcha|認証|確認コード|ログイン|login|ユーザー?id|ユーザー?名|アカウント|ニックネーム|nickname|ハンドル|company|corp|organi[sz]ation|office|school|birth|gender|ペット|お子様|子供|子ども|保護者|配偶者|家族|緊急|代理|件名|subject|題名|タイトル|内容|message|comment|備考|要望|質問|url|ホームページ|website|銀行|口座|支店|bank/;
 
   const JP = '぀-ヿ一-鿿々'; // ひらがな・カタカナ・漢字
   const KANA_TEXT = new RegExp(
@@ -237,7 +261,7 @@
     // 住所は「都道府県」「市区町村」「番地」「建物」のどれを書く欄かを集める。
     const comps = [];
     if (/都道府県/.test(text) || has('pref', 'prefecture', 'state', 'region', 'province', 'todofuken') || (el && isPrefectureSelect(el))) comps.push('pref');
-    if (/市区町村|市町村|市区郡|区市町村/.test(text) || has('city', 'locality', 'shiku', 'shikuchoson')) comps.push('city');
+    if (/市区町村|市町村|市区郡|区市町村/.test(text) || has('city', 'locality', 'municipality', 'shiku', 'shikuchoson', 'shikuchouson', 'shichoson')) comps.push('city');
     if (/番地|町名|丁目|町域/.test(text) || has('street', 'banchi', 'town', 'chome')) comps.push('street');
     if (/建物|マンション|アパート|ビル名|部屋|号室/.test(text) || has('building', 'bldg', 'tatemono', 'apartment', 'apt', 'room', 'mansion')) comps.push('building');
     if (comps.length) return { kind: 'addr', comps };
@@ -265,15 +289,21 @@
 
   // 1つの欄を分類する。own = その欄専用の手がかり、group = 共有の見出し。
   function classify(el, own, groupText) {
-    const { tokens, attr } = attrTokens(el);
-    const ownText = norm(own.labelText + ' | ' + own.placeholder);
+    const { tokens, attr, jp } = attrTokens(el);
+    const ownText = norm(own.labelText + ' | ' + own.placeholder + ' | ' + jp);
     const group = norm(groupText);
     const all = ownText + ' | ' + group;
 
     if (EXCLUDE.test(all + ' ' + attr)) return null;
 
     const ac = (el.getAttribute('autocomplete') || '').toLowerCase().split(/\s+/);
-    const byAc = ac.map((token) => AUTOCOMPLETE[token]).find(Boolean) || null;
+    let byAc = ac.map((token) => AUTOCOMPLETE[token]).find(Boolean) || null;
+    // 画面のラベルが「姓」なのに autocomplete が given-name(名)、という食い違ったフォームがある。
+    // 人が読むのはラベルなので、はっきり 姓 / 名 と書かれていればラベルの方を信じる。
+    if (byAc && byAc.kind === 'name' && byAc.part !== 'full') {
+      const seen = namePart(ownText, new Set(), '');
+      if ((seen === 'last' || seen === 'first') && seen !== byAc.part) byAc = { kind: 'name', part: seen };
+    }
 
     const otherOwn = detectOther(ownText, tokens, attr, el);
     const kanaOwn = isKanaField(ownText, attr);

@@ -202,6 +202,6 @@ test('拡張として読み込み: ボタン1回で全欄が期待どおり、�
   assert.equal(r.popup.isError, false, r.popup.status);
   assert.deepEqual(r.check.failures, []);
   assert.equal(r.check.fail, 0);
-  assert.ok(r.check.pass >= 65, `確認した欄が少なすぎます: ${r.check.pass}`);
+  assert.ok(r.check.pass >= 100, `確認した欄が少なすぎます: ${r.check.pass}`);
   assert.equal(r.check.submitCount, 0);
 });

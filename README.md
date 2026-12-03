@@ -36,7 +36,7 @@ Chrome's built-in autofill covers a lot, and since April 2026 it also fills phon
 | Half-width kana fields (`ﾔﾏﾀﾞ`) | Reads the "half-width kana" instruction and converts |
 | "Full-width only" / "half-width digits" instructions | Reads the label or placeholder and converts the width |
 | Hyphens or no hyphens | Decides from the wording, `maxlength`, `pattern`, and the placeholder example |
-| Postal code as 3 + 4 boxes, phone as 3 boxes | Splits the value across boxes that share one heading |
+| Postal code as 3 + 4 boxes, phone as 3 boxes | Splits the value across boxes that share one heading, using `maxlength`, example values such as `090`, and hyphens between the boxes to recognize a split field |
 | Old table layouts where only a `<th>` describes the field | Also uses `<th>`, `<dt>`, and the text right before the field |
 | Checking the result | Outlines filled fields in green for a few seconds and reports the count |
 
@@ -81,7 +81,7 @@ Requires Chrome 102 or later.
 
 ## Try it with the bundled test form
 
-The repository includes a test form with 68 checks: fields that must be filled in a specific format, and fields that must stay empty.
+The repository includes a test form with 105 checks: fields that must be filled in a specific format, and fields that must stay empty.
 
 1. In the settings page, click **Load fictional sample**, then **Save**.
 2. Serve the repository folder locally:
@@ -92,7 +92,7 @@ The repository includes a test form with 68 checks: fields that must be filled i
 
 3. Open `http://localhost:8765/tests/test-form.html` in Chrome.
 4. Click the extension icon, then **Fill this page**.
-5. Click **結果を確認** (Check results) at the top of the page. It should report `68 / 68` and `送信回数: 0` (zero submissions).
+5. Click **結果を確認** (Check results) at the top of the page. It should report `105 / 105` and `送信回数: 0` (zero submissions).
 
 ## How it works
 
@@ -175,17 +175,18 @@ What has been checked so far:
 | Check | How |
 |---|---|
 | Text conversion and configuration | 10 automated tests |
-| Field detection and filling | 4 automated tests in headless Chrome against the test form: 68 of 68 checks pass, 0 submissions, a second run changes nothing |
-| The extension end to end | 3 automated tests that load it into a real Chrome (Chrome 158, macOS): the settings page saves the sample, no field changes before the click, and one click fills the test form with 68 of 68 checks passing and 0 submissions |
+| Field detection and filling | 4 automated tests in headless Chrome against the test form: 105 of 105 checks pass, 0 submissions, a second run changes nothing |
+| The extension end to end | 3 automated tests that load it into a real Chrome (Chrome 158, macOS): the settings page saves the sample, no field changes before the click, and one click fills the test form with 105 of 105 checks passing and 0 submissions |
 | Hidden-field protection | Removing the check makes the test form fail (two hidden fields get filled) |
 | Popup and settings page | Rendered with a mocked `chrome` API in both languages |
 | Manifest | Accepted by Chrome 158 when packing the extension |
-| By hand | Loaded as an unpacked extension in Chrome and run on the test form: 68 of 68 checks pass, 0 submissions |
+| Real forms | Ran on 11 real Japanese forms (contact, brochure request, sign-up) with the fictional sample only; 0 submissions or navigations. At first 71 of the 83 fields that should be filled were correct, with 10 kinds of misses (for example, every box of a three-box phone field got the whole number, and a company-name reading field got the personal reading). Each miss was reproduced in the test form, then the rules were fixed; on the same 11 forms all 83 fields are now correct |
+| By hand | Loaded as an unpacked extension in Chrome and run on the test form: all 68 checks it had at the time pass, 0 submissions (the 37 checks added later are covered by the automated tests only) |
 
 Not checked yet:
 
-- Accuracy on real websites. The rules were tuned on the bundled test form, so some fields on real sites will be missed or left empty.
-- A side-by-side comparison with Chrome's built-in autofill.
+- Accuracy on sites it has not seen. The "83 of 83" above was measured on the same 11 forms the misses were found on, so it says nothing about other sites. The sample is small, and forms behind a login or on sites that refuse automated access (shops, banks) were not tried.
+- A side-by-side comparison with Chrome's built-in autofill. Driving headless Chrome from outside did not trigger the built-in autofill, so no automated comparison was possible.
 
 To regenerate the icons:
 
@@ -202,7 +203,7 @@ python3 tools/make_icons.py
 
 ## Roadmap
 
-- Evaluate on real websites and record the results
+- Evaluate on kinds of sites not tried yet, such as shop and bank sign-up forms
 - Compare with Chrome's built-in autofill
 - Review the Chrome Web Store policy for extensions that store personal information before any store release
 
